@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff8e9">
   <title>魔法の監獄からの脱出｜謎解きゲーム</title>
+  <script>
+    try {
+      if (!localStorage.getItem("nazonazo-opening-played")) {
+        document.documentElement.classList.add("opening-pending");
+      }
+    } catch (error) {
+      document.documentElement.classList.add("opening-pending");
+      console.warn("オープニング動画の再生状態を読み込めませんでした。", error);
+    }
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -788,6 +798,38 @@
 
     .hidden { display: none !important; }
 
+    .opening-pending .game { visibility: hidden; }
+
+    .opening-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .opening-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .opening-play-button {
+      position: absolute;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 999px;
+      color: #fff;
+      background: #7357d9;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     .screen-enter-item {
       animation: screen-enter .7s cubic-bezier(.2, .75, .3, 1) var(--screen-enter-delay, 0ms) both;
     }
@@ -824,6 +866,10 @@
   </style>
 </head>
 <body>
+  <div class="opening-overlay hidden" id="opening-overlay">
+    <video class="opening-video" id="opening-video" src="アニメ01.mp4" playsinline preload="auto" aria-label="オープニング動画"></video>
+    <button class="opening-play-button hidden" id="opening-play-button" type="button">タップしてオープニングを再生</button>
+  </div>
   <main class="game">
     <p class="brand"><span class="brand-mark" aria-hidden="true">✦</span> ひらめき謎解きアドベンチャー</p>
 
@@ -1731,7 +1777,48 @@
       animateScreen(startScreen);
     });
 
-    animateScreen(startScreen);
+    const openingOverlay = document.getElementById("opening-overlay");
+    const openingVideo = document.getElementById("opening-video");
+    const openingPlayButton = document.getElementById("opening-play-button");
+    const openingStorageKey = "nazonazo-opening-played";
+
+    function finishOpening() {
+      openingOverlay.classList.add("hidden");
+      document.documentElement.classList.remove("opening-pending");
+      animateScreen(startScreen);
+    }
+
+    function rememberOpeningPlayed() {
+      try {
+        localStorage.setItem(openingStorageKey, "true");
+      } catch (error) {
+        console.warn("オープニング動画の再生状態を保存できませんでした。", error);
+      }
+    }
+
+    if (document.documentElement.classList.contains("opening-pending")) {
+      openingOverlay.classList.remove("hidden");
+      openingVideo.addEventListener("ended", () => {
+        rememberOpeningPlayed();
+        finishOpening();
+      }, { once: true });
+      openingVideo.addEventListener("error", () => {
+        console.error("オープニング動画を読み込めませんでした。", openingVideo.error);
+        finishOpening();
+      }, { once: true });
+
+      const playOpeningVideo = () => {
+        openingPlayButton.classList.add("hidden");
+        const playback = openingVideo.play();
+        if (playback) {
+          playback.catch(() => openingPlayButton.classList.remove("hidden"));
+        }
+      };
+      openingPlayButton.addEventListener("click", playOpeningVideo);
+      playOpeningVideo();
+    } else {
+      animateScreen(startScreen);
+    }
   </script>
 </body>
 </html>
