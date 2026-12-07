@@ -6,14 +6,7 @@
   <meta name="theme-color" content="#fff8e9">
   <title>魔法の監獄からの脱出｜謎解きゲーム</title>
   <script>
-    try {
-      if (!localStorage.getItem("nazonazo-opening-played")) {
-        document.documentElement.classList.add("opening-pending");
-      }
-    } catch (error) {
-      document.documentElement.classList.add("opening-pending");
-      console.warn("オープニング動画の再生状態を読み込めませんでした。", error);
-    }
+    document.documentElement.classList.add("opening-pending");
   </script>
   <style>
     :root {
@@ -866,8 +859,8 @@
   </style>
 </head>
 <body>
-  <div class="opening-overlay hidden" id="opening-overlay">
-    <video class="opening-video" id="opening-video" src="アニメ01.mp4" playsinline preload="auto" aria-label="オープニング動画"></video>
+  <div class="opening-overlay" id="opening-overlay">
+    <video class="opening-video" id="opening-video" playsinline preload="auto" aria-label="オープニング動画"></video>
     <button class="opening-play-button hidden" id="opening-play-button" type="button">タップしてオープニングを再生</button>
   </div>
   <main class="game">
@@ -1780,7 +1773,9 @@
     const openingOverlay = document.getElementById("opening-overlay");
     const openingVideo = document.getElementById("opening-video");
     const openingPlayButton = document.getElementById("opening-play-button");
-    const openingStorageKey = "nazonazo-opening-played";
+    openingVideo.src = window.matchMedia("(orientation: portrait)").matches
+      ? "アニメ01スマホ.mp4"
+      : "アニメ01.mp4";
 
     function finishOpening() {
       openingOverlay.classList.add("hidden");
@@ -1788,37 +1783,21 @@
       animateScreen(startScreen);
     }
 
-    function rememberOpeningPlayed() {
-      try {
-        localStorage.setItem(openingStorageKey, "true");
-      } catch (error) {
-        console.warn("オープニング動画の再生状態を保存できませんでした。", error);
+    openingVideo.addEventListener("ended", finishOpening, { once: true });
+    openingVideo.addEventListener("error", () => {
+      console.error("オープニング動画を読み込めませんでした。", openingVideo.error);
+      finishOpening();
+    }, { once: true });
+
+    const playOpeningVideo = () => {
+      openingPlayButton.classList.add("hidden");
+      const playback = openingVideo.play();
+      if (playback) {
+        playback.catch(() => openingPlayButton.classList.remove("hidden"));
       }
-    }
-
-    if (document.documentElement.classList.contains("opening-pending")) {
-      openingOverlay.classList.remove("hidden");
-      openingVideo.addEventListener("ended", () => {
-        rememberOpeningPlayed();
-        finishOpening();
-      }, { once: true });
-      openingVideo.addEventListener("error", () => {
-        console.error("オープニング動画を読み込めませんでした。", openingVideo.error);
-        finishOpening();
-      }, { once: true });
-
-      const playOpeningVideo = () => {
-        openingPlayButton.classList.add("hidden");
-        const playback = openingVideo.play();
-        if (playback) {
-          playback.catch(() => openingPlayButton.classList.remove("hidden"));
-        }
-      };
-      openingPlayButton.addEventListener("click", playOpeningVideo);
-      playOpeningVideo();
-    } else {
-      animateScreen(startScreen);
-    }
+    };
+    openingPlayButton.addEventListener("click", playOpeningVideo);
+    playOpeningVideo();
   </script>
 </body>
 </html>
